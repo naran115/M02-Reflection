@@ -1,0 +1,167 @@
+---
+title: "M02-Introduction to Data Science in R-Reflection"
+author: "Aldo Naranjo"
+date: '`r format(Sys.time())`'
+format: 
+  html: 
+    toc: true
+    toc-depth: 4
+    toc-expand: true
+    number-sections: true
+    code-link: true
+    embed-resources: true
+    theme: flatly
+    code-fold: true
+    code-overflow: wrap
+    code-tools: true
+editor: visual
+execute: 
+  freeze: auto
+---
+
+```{r}
+#| label: setup
+#| include: false
+library(tidyverse)
+```
+
+## Introduction
+
+This essay reflects on what I learned in this module about reproducibility, literate programming, the Tidyverse, the wider R package ecosystem, and the R versus Python debate. I work in PPC and digital marketing, so most of this is filtered through that lens rather than an academic research one.
+
+## Prompt 1: The Reproducibility Crisis in Research {#sec-reproducibility}
+
+> *Summarize the video presentation about the reproducibility crisis.*
+
+John Little's lecture made a distinction I had been treating as one thing when it is actually two. **Reproducibility** means using the same data and code to get the same result. **Replication** means collecting new data to test whether the underlying theory still holds. The reproducibility crisis is about the first one. Researchers working in point and click tools like Excel and Word can end up unable to reconstruct their own published results, because every click and manual edit happens outside of anything that gets saved or tracked. His proposed fix was the TIER Protocol, which boils down to three habits: keep the raw data file untouched, write every cleaning step as a script instead of a manual edit, and document things well enough that someone else could rerun your code and land on your exact numbers.
+
+::: {.callout-note title="The TIER Protocol"}
+Keep raw data untouched. Script every transformation. Document well enough that a stranger could rerun it and get your exact numbers.
+:::
+
+## Prompt 2: Reproducible Data Science and Literate Coding {#sec-literate-coding}
+
+> *Summarize the new things you learned in this module about reproducible data science and literate coding.*
+
+The part that reframed things for me was Knuth's original idea of literate programming, where code is written mainly for a human to read, with documentation woven in, and execution treated as secondary[^1]. Applied to data science, that turns into what people call dynamic documents. Instead of running a stats tool, copying a result, and pasting it into a report, the report runs the tool itself, so the text and the numbers it describes cannot drift apart. That is a more precise way of saying what I had been loosely calling reproducibility. It is not just that the code is saved somewhere, it is that the document and the analysis are the same thing, which lines up with what John Little's TIER Protocol is going for from the research side.
+
+[^1]: Donald Knuth introduced the term literate programming in the early 1980s to describe writing programs as documents meant primarily to be read by people, with executable code as a secondary byproduct.
+
+## Prompt 3: Reproducibility in My Field {#sec-marketing-repro}
+
+> *What do you think about the reproducibility crisis in your field? How can Quarto help address the concerns you have about reproducibility in your line of work?*
+
+I do not have a clean example of this actually biting me, but thinking about it, a lot of my reporting process already runs through manual exports and spreadsheet formulas, which is the same shape of problem even if I have not had a moment where it visibly broke. At a PPC agency, a normal client report means pulling numbers out of Google Ads or GA4, dropping them into a spreadsheet, and rebuilding the deck again the next month. There is no raw file kept separate from the working file, no script for the cleaning steps, and nothing another analyst could rerun to double check my numbers. Quarto would fix the obvious part of that. Keep the export as is, write the wrangling as a code chunk instead of a spreadsheet formula, and let the client facing tables and charts come out of that chunk. Change a date range once and rerender instead of rebuilding everything by hand.
+
+## Prompt 4: Quarto's Capabilities and Everyday Use {#sec-quarto-capabilities}
+
+> *Summarize the instructor's lectures about Quarto that you found impressive. Do you see yourself using Quarto every day for your job or studies?*
+
+Tom Mock's workshop changed what I thought Quarto was. I had assumed it was R Markdown with a new name.
+
+### Multiple Rendering Engines
+
+The setup he showed means Quarto natively renders Jupyter notebooks for Python, along with Julia and Observable JS, through the same renderer. R is not a special case. It is just one of several engines that get treated the same way.
+
+### Visual Editor and Formatting Tools
+
+The visual editor lets you write in something closer to a word processor without breaking the underlying Markdown source, so I do not have to choose between writing fast and keeping a clean file. Watching him build out callouts, cross references, and multi column layouts live also made the formatting features feel less like decoration and more like a way to make a long report easier to scan.
+
+#### Will I Use It Daily?
+
+Probably, in two places. Notes for this program, since the visual editor and table of contents keep longer sessions organized, and client deliverables, where a themed HTML report with folded code looks a lot more put together than anything I currently send out of Excel.
+
+## Prompt 5: The Tidyverse Ecosystem {#sec-tidyverse}
+
+> *Summarize what you learned in this module about the Tidyverse ecosystem. What can you do with R?*
+
+The clearest version of this came from seeing the data science workflow laid out as a loop: import, tidy, transform, visualize, model, communicate, then repeat. Once I saw it that way, the Tidyverse made more sense as a set of packages that map onto those steps directly. dplyr and tidyr handle tidy and transform, ggplot2 handles visualize, purrr handles the iteration, and all of them share the same tidy data structure so the output of one step is already shaped for the next. In practice that means R can take raw, row level campaign data and, in a few piped steps, group it, summarize it, and chart it. @fig-ppc-trend is a small example using simulated weekly impressions and clicks for two channels, wrangled into a click through rate and plotted with ggplot2.
+
+```{r}
+#| label: fig-ppc-trend
+#| fig-cap: "Simulated weekly CTR by channel"
+
+set.seed(42)
+
+campaign_data <- tibble(
+  week = rep(1:8, times = 2),
+  channel = rep(c("Search", "Display"), each = 8),
+  impressions = round(runif(16, 5000, 20000)),
+  clicks = round(impressions * runif(16, 0.01, 0.05))
+) |>
+  mutate(ctr = clicks / impressions)
+
+campaign_data |>
+  ggplot(aes(x = week, y = ctr, color = channel)) +
+  geom_line(linewidth = 1) +
+  geom_point() +
+  labs(
+    title = "Weekly Click Through Rate by Channel",
+    x = "Week",
+    y = "CTR"
+  ) +
+  theme_minimal()
+```
+
+## Prompt 6: Packages Beyond Tidyverse, Base R, and Quarto {#sec-packages}
+
+> *Among the packages introduced in the top 20 video, choose two beyond the Tidyverse ecosystem, base R, and Quarto that could enhance your job or career, and explain why.*
+
+Two packages outside the core Tidyverse, base R, and Quarto stack stood out to me, and both were specifically called out in the video.
+
+### shiny
+
+This one was flagged as the most career shifting pick out of all twenty packages, since it lets you build interactive web apps for people who are not technical.
+
+::: {.callout-tip title="Why shiny stood out"}
+Most of what I have built so far has been static reports. shiny would let me build something a client can actually use, not just read.
+:::
+
+For me that would mean a client dashboard where someone can filter by date range or location on their own instead of waiting on next month's static deck. That is a different kind of deliverable than a report, and it fits closer to where I want to grow into brand side work.
+
+### plotly
+
+plotly turns a static ggplot2 chart into something interactive with hover tooltips and zoom, without much extra code. For a quarterly review deck, that is the difference between a client squinting at a flat line chart and actually exploring their own click through rate trend on their own.
+
+A few others from the video stood out too, even though I did not pick them:
+
+-   data.table, for working with large datasets faster than base R or dplyr can handle
+-   leaflet, for interactive mapping, which could be useful for visualizing service area targeting for the local clients I work with
+-   kableExtra, for dressing up tables once they make it into a rendered report
+
+shiny and plotly are still the two I would reach for first.
+
+@tbl-packages lays out both choices side by side.
+
+| Package | Category | Marketing Use Case |
+|----|----|----|
+| shiny | Interactive web apps | Client dashboards that stakeholders can filter on their own |
+| plotly | Interactive visualization | Interactive charts clients can explore for quarterly reviews |
+
+: Two packages that could extend my marketing analytics workflow {#tbl-packages}
+
+## Prompt 7: R vs. Python {#sec-r-vs-python}
+
+> *What is your take on the R vs. Python debate? Consider how Quarto enables R and Python users to collaborate.*
+
+My honest take, separate from whatever the video concluded, is that I do not have a strong preference either way. If I had spent as much time in Python as this course has had me spend in R, I would probably feel just as comfortable using it. It feels less like one language is objectively better and more like whichever one you have actually put the hours into.
+
+### Where Each Language Tends to Win
+
+::: panel-tabset
+#### Case for R
+
+R was called out in the comparison video as the stronger choice for statistical analysis, academic style research, and visualization through ggplot2. That tracks with what I have seen in this program. The Tidyverse makes exploratory analysis fast, and a lot of the A/B test and survey style analysis common in marketing research fits naturally into it.
+
+#### Case for Python
+
+Python was called out as the stronger choice for software engineering, production machine learning, and deep learning pipelines. It is also more likely to be the language an engineering team already uses, which matters if I ever need to hand work off to one.
+:::
+
+Where Quarto changes things is that a team does not have to pick a side to collaborate. The Çetinkaya-Rundel and Lowndes talk made this point directly, calling it a unified ecosystem where R and Python chunks sit as equals in the same document[^2]. Combined with their project centric framing of sharing source on GitHub and publishing through GitHub Pages or Quarto Pub, that turns R versus Python from a team wide decision into more of a per task one, which fits how I would actually want to use either language at work.
+
+[^2]: Mine Çetinkaya-Rundel and Julia Stewart Lowndes, "Hello Quarto: Share, Collaborate, Teach, Reimagine," <https://www.youtube.com/watch?v=p7Hxu4coDl8&t=1717s>
+
+## Summary
+
+Going through this module, the same idea kept coming back. Keep the narrative, the code, and the output in one place, and reproducibility stops being something you have to manage separately, which is really just a restatement of the reporting gap I described in @sec-marketing-repro. That applies just as much to a monthly client deck as it does to a published study, even if I am still working out exactly how much of my own reporting I want to move into Quarto right away.
